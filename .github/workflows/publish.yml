@@ -15,6 +15,11 @@ on:
         required: false
         type: string
         default: "."
+      include:
+        description: More files or folders under plugin-dir to pack, separated by spaces (such as `grammar`).
+        required: false
+        type: string
+        default: ""
       workspace:
         description: The directory of the Cargo workspace to build in.
         required: false
@@ -40,6 +45,7 @@ jobs:
         env:
           PACKAGE: ${{ inputs.package }}
           PLUGIN_DIR: ${{ inputs.plugin-dir }}
+          INCLUDE: ${{ inputs.include }}
           WORKSPACE: ${{ inputs.workspace }}
           TAG: ${{ github.event.release.tag_name || github.ref_name }}
         run: |
@@ -64,6 +70,13 @@ jobs:
               for extra in ("README.md", "icon.svg"):
                   if (plugin_dir / extra).exists():
                       archive.write(plugin_dir / extra, extra)
+              for item in os.environ["INCLUDE"].split():
+                  path = plugin_dir / item
+                  if not path.exists():
+                      raise SystemExit(f"include: {item} does not exist")
+                  files = [path] if path.is_file() else sorted(p for p in path.rglob("*") if p.is_file())
+                  for file in files:
+                      archive.write(file, file.relative_to(plugin_dir).as_posix())
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
               out.write(f"asset={name}\n")
           PY

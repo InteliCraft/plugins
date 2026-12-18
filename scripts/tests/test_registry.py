@@ -113,8 +113,9 @@ class EntryTests(unittest.TestCase):
 class ManifestTests(unittest.TestCase):
     def test_api_compatibility_matches_the_host(self):
         self.assertTrue(api_compatible("0.1"))
+        self.assertTrue(api_compatible("0.2"))
         self.assertTrue(api_compatible("0.0"))
-        self.assertFalse(api_compatible("0.2"))
+        self.assertFalse(api_compatible("0.3"))
         self.assertFalse(api_compatible("1.0"))
 
     def test_network_and_mismatches_are_rejected(self):

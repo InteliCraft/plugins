@@ -37,6 +37,7 @@ Marketplace). GitHub does all the hosting:
        with:
          package: my-plugin          # the Cargo package
          plugin-dir: .               # where plugin.toml, README.md and icon.svg are
+         include: grammar            # optional: more files or folders to pack
    ```
 
    Then publish a GitHub release whose tag names the manifest's version, such
@@ -68,9 +69,10 @@ Marketplace). GitHub does all the hosting:
 | the component | The file `component` names, usually `plugin.wasm`. |
 | `README.md` | Optional. Shown on the plugin's page in the marketplace. |
 | `icon.svg` | Optional, at most 64 KiB. The plugin's icon in the list. |
+| anything else | Files and folders the plugin reads from `root = "plugin"`, such as a `grammar/` folder; list them in the workflow's `include`. |
 
 A plugin's API version (`api` in `plugin.toml`) must be one that Intelicraft
-supports, currently `0.1`. A plugin can't ask for the `network` capability.
+supports, currently `0.1` and `0.2`. A plugin can't ask for the `network` capability.
 
 ## Verified publishers
 

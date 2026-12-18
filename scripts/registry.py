@@ -26,7 +26,7 @@ from typing import Any, Callable, Protocol
 
 INDEX_SCHEMA = 1
 # The plugin API versions the current Intelicraft host accepts (major.minor).
-HOST_API = (0, 1)
+HOST_API = (0, 2)
 ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 REPO_PATTERN = re.compile(r"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$")
 VERSION_PATTERN = re.compile(r"^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$")
