@@ -1,0 +1,77 @@
+# Reusable workflow for plugin authors: builds the plugin for wasm32-wasip2,
+# packs <id>-<version>.zip, attests its provenance and attaches it to the
+# release that triggered the caller. See README.md, "Publishing".
+name: Publish plugin
+
+on:
+  workflow_call:
+    inputs:
+      package:
+        description: The Cargo package of the plugin.
+        required: true
+        type: string
+      plugin-dir:
+        description: The directory holding plugin.toml (and README.md, icon.svg).
+        required: false
+        type: string
+        default: "."
+      workspace:
+        description: The directory of the Cargo workspace to build in.
+        required: false
+        type: string
+        default: "."
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Rust with the wasm32-wasip2 target
+        run: rustup toolchain install stable --profile minimal --target wasm32-wasip2
+      - name: Build
+        working-directory: ${{ inputs.workspace }}
+        run: cargo +stable build --release --target wasm32-wasip2 -p "${{ inputs.package }}"
+      - name: Pack
+        id: pack
+        env:
+          PACKAGE: ${{ inputs.package }}
+          PLUGIN_DIR: ${{ inputs.plugin-dir }}
+          WORKSPACE: ${{ inputs.workspace }}
+          TAG: ${{ github.event.release.tag_name || github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import os, re, tomllib, zipfile, json, subprocess
+          from pathlib import Path
+          plugin_dir = Path(os.environ["PLUGIN_DIR"])
+          manifest = tomllib.loads((plugin_dir / "plugin.toml").read_text())
+          version = manifest["version"]
+          tag_version = re.search(r"(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)$", os.environ["TAG"])
+          if not tag_version or tag_version[1] != version:
+              raise SystemExit(f"the tag {os.environ['TAG']} does not name version {version}")
+          meta = json.loads(subprocess.check_output(
+              ["cargo", "metadata", "--format-version", "1", "--no-deps"],
+              cwd=os.environ["WORKSPACE"]))
+          target = Path(meta["target_directory"]) / "wasm32-wasip2" / "release"
+          wasm = target / (os.environ["PACKAGE"].replace("-", "_") + ".wasm")
+          name = f"{manifest['id']}-{version}.zip"
+          with zipfile.ZipFile(name, "w", zipfile.ZIP_DEFLATED) as archive:
+              archive.write(plugin_dir / "plugin.toml", "plugin.toml")
+              archive.write(wasm, manifest["component"])
+              for extra in ("README.md", "icon.svg"):
+                  if (plugin_dir / extra).exists():
+                      archive.write(plugin_dir / extra, extra)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"asset={name}\n")
+          PY
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: ${{ steps.pack.outputs.asset }}
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || github.ref_name }}
+        run: gh release upload "$TAG" "${{ steps.pack.outputs.asset }}" --clobber

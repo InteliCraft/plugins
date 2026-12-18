@@ -1,0 +1,34 @@
+# Checks the entries a pull request adds or changes.
+name: Validate
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Test the registry scripts
+        run: python3 -m unittest discover -s scripts/tests -t scripts
+      - name: Validate changed entries
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          mapfile -t entries < <(git diff --name-only "$BASE" HEAD -- 'plugins/*.toml')
+          set +e
+          python3 scripts/validate_entries.py --author "$AUTHOR" "${entries[@]}"
+          status=$?
+          set -e
+          if [ "$status" -eq 2 ]; then
+            echo "::warning::The author does not own every submitted repository; a maintainer must confirm."
+            exit 0
+          fi
+          exit "$status"

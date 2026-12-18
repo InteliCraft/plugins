@@ -1,0 +1,3 @@
+# Publishers whose plugins show the verified badge. Maintainers add an owner
+# after checking who they are; a pull request cannot add itself.
+owners = ["InteliCraft"]
