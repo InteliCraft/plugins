@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Test the registry scripts
-        run: python3 -m unittest discover -s scripts/tests -t scripts
+        run: python3 scripts/tests/test_registry.py
       - name: Build index.json
         env:
           GITHUB_TOKEN: ${{ github.token }}
