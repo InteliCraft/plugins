@@ -25,7 +25,7 @@ newer than its own should tell the user to update.
       "versions": [
         {
           "version": "1.1.0",
-          "api": "0.1",
+          "api": "0.3",
           "url": "https://github.com/jane/hello/releases/download/v1.1.0/hello-1.1.0.zip",
           "sha256": "…",
           "size": 48213,
@@ -34,8 +34,19 @@ newer than its own should tell the user to update.
           "capabilities": {
             "editor": "read",
             "process": true,
+            "process_rules": [{ "command": "rust-analyzer", "args": ["**"] }],
+            "download": [{ "host": "github.com", "path": "/rust-lang/rust-analyzer/releases/**" }],
             "fs": [{ "root": "project", "access": "read" }]
           },
+          "grammars": [
+            {
+              "name": "xml",
+              "repository": "https://github.com/tree-sitter-grammars/tree-sitter-xml",
+              "rev": "4b64dd3a03ec002258d6268d712fd93716d6ab57",
+              "path": "xml",
+              "license": "MIT"
+            }
+          ],
           "attested": true,
           "name": "Hello",
           "description": "Says hello.",
@@ -72,7 +83,21 @@ newer than its own should tell the user to update.
 | `url` | The release asset. Clients download only from `github.com` and `objects.githubusercontent.com`. |
 | `sha256`, `size` | Of the asset. Clients must reject a download that doesn't match. |
 | `api` | The plugin API version from the manifest. |
-| `capabilities` | What the plugin asks for, so a client can show it before installing. |
+| `capabilities` | What the plugin asks for, so a client can show it before installing. See below. |
+| `grammars` | The tree-sitter grammars built into the package: `name`, `repository`, `rev` (the commit), `path` (or `null`) and `license`, the SPDX expression the publish action found in the grammar's source (`null` for a package packed without it). Absent in records from before grammars were indexed. |
 | `attested` | Whether GitHub has a build provenance attestation for the asset's digest. |
 | `prerelease` | From the GitHub release. Clients offer pre-releases only on request. |
 | `asset_id`, `updated` | Used by the index builder to skip assets it has already checked. |
+
+## Capabilities
+
+| Field | |
+| --- | --- |
+| `editor` | `"none"`, `"read"` or `"write"`. |
+| `fs` | The directory roots asked for: `root` (`project`, `data` or `plugin`) and `access` (`read` or `read-write`). |
+| `process` | Whether the plugin asks to run any process at all. Kept for clients from before the rules. |
+| `process_rules` | The processes it asks to run (plugin API 0.3): `command` (a name, an absolute path, `*`, or `$data/<glob>`) and `args` (one glob per argument; a final `**` matches the rest). A manifest's `process = true` is the one rule `{"command": "*", "args": ["**"]}`. Absent in older records: then `process: true` means any process. |
+| `download` | The URLs it asks the host to download for it (plugin API 0.3): `host` and a `path` glob. A plugin has no other network access. |
+
+`process_rules`, `download` and `grammars` were added without a new
+`schema`: old clients ignore them and keep reading `process`.
