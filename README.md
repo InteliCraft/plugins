@@ -19,7 +19,7 @@ Marketplace). GitHub does all the hosting:
    in the Intelicraft repository. It's a Cargo package built for
    `wasm32-wasip2`, with a `plugin.toml` manifest.
 
-2. **Release it with the publish workflow.** Add this to your plugin's
+2. **Release it with the publish action.** Add this to your plugin's
    repository as `.github/workflows/release.yml`:
 
    ```yaml
@@ -29,21 +29,25 @@ Marketplace). GitHub does all the hosting:
        types: [published]
    jobs:
      publish:
-       uses: InteliCraft/plugins/.github/workflows/publish.yml@main
+       runs-on: ubuntu-latest
        permissions:
          contents: write
          id-token: write
          attestations: write
-       with:
-         package: my-plugin          # the Cargo package
-         plugin-dir: .               # where plugin.toml, README.md and icon.svg are
-         include: grammar            # optional: more files or folders to pack
+       steps:
+         - uses: actions/checkout@v5
+         - uses: InteliCraft/actions/publish@v1
+           with:
+             package: my-plugin          # the Cargo package
+             plugin-dir: .               # where plugin.toml, README.md and icon.svg are
+             include: grammar            # optional: more files or folders to pack
    ```
 
    Then publish a GitHub release whose tag names the manifest's version, such
-   as `v1.0.0`. The workflow builds the plugin and packs
-   `<id>-<version>.zip`. It attests the zip's build provenance and attaches
-   it to the release. Intelicraft shows attested builds as verified builds.
+   as `v1.0.0`. [`InteliCraft/actions/publish`](https://github.com/InteliCraft/actions)
+   builds the plugin and packs `<id>-<version>.zip`. It attests the zip's
+   build provenance and attaches it to the release. Intelicraft shows
+   attested builds as verified builds.
 
 3. **Add your plugin to the registry.** Open a pull request that adds
    `plugins/<id>.toml`:
