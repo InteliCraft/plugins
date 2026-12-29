@@ -1,0 +1,3 @@
+id = "lang-python"
+repo = "InteliCraft/official-plugins"
+tags = ["language", "python", "basedpyright", "lsp"]

@@ -1,0 +1,3 @@
+id = "lang-go"
+repo = "InteliCraft/official-plugins"
+tags = ["language", "go", "golang", "gopls", "lsp"]
