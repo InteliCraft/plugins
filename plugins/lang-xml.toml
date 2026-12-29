@@ -1,0 +1,3 @@
+id = "lang-xml"
+repo = "InteliCraft/official-plugins"
+tags = ["language", "xml", "tree-sitter"]
