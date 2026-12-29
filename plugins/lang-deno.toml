@@ -1,0 +1,3 @@
+id = "lang-deno"
+repo = "InteliCraft/official-plugins"
+tags = ["language", "deno", "typescript", "javascript", "tsx", "jsx", "lsp"]
