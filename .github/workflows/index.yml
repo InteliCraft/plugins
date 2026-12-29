@@ -1,12 +1,12 @@
-# Builds index.json from the entries and publishes it on GitHub Pages:
-# on every change, and hourly to pick up new releases, stars and downloads.
+# Mirrors the marketplace's signed index (index.json and index.json.sig from
+# https://plugins.intelicraft.dev) on GitHub Pages, as a fallback copy, on
+# every change to the entries. The server itself re-reads this repository
+# through its webhook; nothing here runs on a schedule.
 name: Index
 
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -25,12 +25,16 @@ jobs:
       - uses: actions/checkout@v5
       - name: Test the registry scripts
         run: python3 scripts/tests/test_registry.py
-      - name: Build index.json
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
+      - name: Mirror the marketplace index
         run: |
-          python3 scripts/build_index.py --out site \
-            --previous "https://intelicraft.github.io/plugins/index.json"
+          # Give the server's webhook sync of this push a moment to land.
+          sleep 20
+          mkdir -p site
+          curl -fsS --retry 5 --retry-all-errors -o site/index.json \
+            https://plugins.intelicraft.dev/v1/index.json
+          curl -fsS --retry 5 --retry-all-errors -o site/index.json.sig \
+            https://plugins.intelicraft.dev/v1/index.json.sig
+          python3 -c "import json; d = json.load(open('site/index.json')); assert d['schema'] == 2, d['schema']"
           cp docs/site-index.html site/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4

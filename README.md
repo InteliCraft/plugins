@@ -1,16 +1,17 @@
 # Intelicraft plugin registry
 
 The list of plugins that Intelicraft's marketplace offers (Settings › Plugins ›
-Marketplace). GitHub does all the hosting:
+Marketplace, and [intelicraft.dev/plugins](https://intelicraft.dev/plugins)):
 
-- **Each plugin is its own GitHub repository.** Its star count is the plugin's
-  rating, and its issues are where users report problems.
+- **Each plugin is its own GitHub repository.** Its issues are where users
+  report problems.
 - **Each version is a GitHub release** of that repository, with a
-  `<id>-<version>.zip` asset.
-- **This repository lists the plugins**, one file each in `plugins/`. A
-  workflow builds [`index.json`](https://intelicraft.github.io/plugins/index.json)
-  from them every hour and publishes it on GitHub Pages. Intelicraft reads
-  that file.
+  `<id>-<version>.zip` asset, listed by its CI the moment it is released.
+- **This repository says which plugins exist**, one file each in `plugins/`.
+  The marketplace server at [plugins.intelicraft.dev](https://plugins.intelicraft.dev)
+  re-reads it on every push (a webhook) and serves the signed
+  [`index.json`](https://plugins.intelicraft.dev/v1/index.json) Intelicraft
+  reads, with users' star ratings and install counts.
 
 ## Publishing a plugin
 
@@ -49,9 +50,9 @@ Marketplace). GitHub does all the hosting:
    as `v1.0.0`. [`InteliCraft/actions/publish`](https://github.com/InteliCraft/actions)
    builds the plugin and the tree-sitter grammars its manifest declares
    (`[grammars.<name>]`, by repository and commit), and packs
-   `<id>-<version>.zip`. It attests the zip's
-   build provenance and attaches it to the release. Intelicraft shows
-   attested builds as verified builds.
+   `<id>-<version>.zip`. It attests the zip's build provenance, attaches it
+   to the release, and hands the release to the marketplace with the job's
+   OIDC token; the marketplace lists only attested builds.
 
 3. **Add your plugin to the registry.** Open a pull request that adds
    `plugins/<id>.toml`:
@@ -64,8 +65,9 @@ Marketplace). GitHub does all the hosting:
 
    The Validate check downloads your newest release and checks the package,
    the same way Intelicraft does. A maintainer merges the pull request; you
-   must own the repository. Later releases show up within the hour, with no
-   pull request needed.
+   must own the repository. Then re-run the release job of your newest
+   release to list it. Later releases are listed by their own release job
+   within seconds, with no pull request needed.
 
 ### The package
 
